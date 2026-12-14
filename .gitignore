@@ -1,2 +1,4 @@
 node_modules
-/disttsconfig.tsbuildinfo
+/dist
+/coverage
+tsconfig.tsbuildinfo

@@ -15,6 +15,8 @@ Semaphores are great when you need to know the state of a promise from synchrono
 ## Example 1
 
 ```typescript
+import Semaphore, { State } from '@tulip/semaphore';
+
 const data = new Semaphore<Data>();
 fetchData().then(data.resolve, data.reject);
 
@@ -69,4 +71,15 @@ setTimeout(() => {
     console.error("Canna do it!");
   }
 }, timeoutTime);
+```
+
+## Development
+
+Requires Node 20.19 or later (see `.nvmrc`). The published package itself supports Node 12+.
+
+```sh
+npm ci          # install (also builds dist/)
+npm test        # unit tests
+npm run lint    # eslint
+npm run build   # compile to dist/ (test files excluded)
 ```

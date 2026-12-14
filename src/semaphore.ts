@@ -34,9 +34,9 @@ class Semaphore<T> implements PromiseLike<T> {
       this._rejecter = reject;
     });
 
-    this.resolve.bind(this);
-    this.reject.bind(this);
-    this.isReady.bind(this);
+    this.resolve = this.resolve.bind(this);
+    this.reject = this.reject.bind(this);
+    this.isReady = this.isReady.bind(this);
   }
 
   resolve(value: T) {
