@@ -1,4 +1,5 @@
 import PublishedSemaphore, { State as PublishedState } from '@tulip/semaphore';
+
 import Semaphore, { State } from './semaphore';
 
 describe('Semaphore', () => {
@@ -62,6 +63,7 @@ describe('Semaphore', () => {
     expect(semVoid.state).toBe(State.PENDING);
     semVoid.resolve();
     expect(semVoid.state).toBe(State.READY);
+    await semVoid;
 
     expect(semString.state).toBe(State.PENDING);
     semString.reject('Barble');
@@ -84,7 +86,11 @@ describe('Semaphore', () => {
   });
 
   it('Releases awaiters that started waiting before resolution', async () => {
-    const waiters = [semString.then((v) => v), semString.then((v) => v.toUpperCase()), (async () => await semString)()];
+    const waiters = [
+      semString.then((v) => v),
+      semString.then((v) => v.toUpperCase()),
+      (async () => await semString)(),
+    ];
     let settled = false;
     void Promise.all(waiters).then(() => (settled = true));
 
@@ -104,7 +110,7 @@ describe('Semaphore', () => {
   it('Supports then with a rejection handler', async () => {
     const handled = semString.then(
       () => 'resolved',
-      (reason) => `handled: ${String(reason)}`
+      (reason) => `handled: ${String(reason)}`,
     );
     semString.reject('boom');
     await expect(handled).resolves.toBe('handled: boom');
@@ -151,7 +157,6 @@ describe('Semaphore', () => {
   });
 
   // These tests deliberately use detached methods to verify the constructor binds them.
-  /* eslint-disable @typescript-eslint/unbound-method */
   it('Can be resolved and rejected via detached methods', async () => {
     const { resolve } = semString;
     resolve('detached');
@@ -170,7 +175,7 @@ describe('Semaphore', () => {
     expect(isReady()).toBe(true);
   });
 
-  it('Settles when its methods are passed directly to then (README example)', async () => {
+  it('Settles when its methods are passed directly to then', async () => {
     const ok = new Semaphore<string>();
     void Promise.resolve('data').then(ok.resolve, ok.reject);
     await expect(ok).resolves.toBe('data');
@@ -183,11 +188,9 @@ describe('Semaphore', () => {
   });
 
   it('Can resolve via a callback', async () => {
-    setTimeout(semString.resolve, 0, 'from-timer');
-    await expect(semString).resolves.toBe('from-timer');
+    ['from-callback'].forEach(semString.resolve);
+    await expect(semString).resolves.toBe('from-callback');
   });
-
-  /* eslint-enable @typescript-eslint/unbound-method */
 
   describe('wrap', () => {
     it('Resolves when the wrapped promise resolves', async () => {
@@ -207,20 +210,22 @@ describe('Semaphore', () => {
       expect(wrapped.isReady()).toBe(false);
     });
 
-    it('Follows a promise that settles later', async () => {
+    it('Follows another semaphore that settles later', async () => {
       const inner = new Semaphore<number>();
-      const wrapped = Semaphore.wrap(new Promise<number>((res) => void inner.then(res)));
+      const wrapped = Semaphore.wrap(inner);
       await Promise.resolve();
       expect(wrapped.state).toBe(State.PENDING);
       inner.resolve(7);
       await expect(wrapped).resolves.toBe(7);
     });
 
-    it('Can be settled manually before the wrapped promise settles', async () => {
-      const wrapped = Semaphore.wrap(new Promise<string>((res) => setTimeout(res, 0, 'late')));
+    it('Keeps a value set before the wrapped promise settles', async () => {
+      const inner = new Semaphore<string>();
+      const wrapped = Semaphore.wrap(inner);
       wrapped.resolve('early');
-      await expect(wrapped).resolves.toBe('early');
-      await new Promise((res) => setTimeout(res, 5));
+      inner.reject(new Error('late'));
+      await expect(inner).rejects.toThrow('late');
+      expect(wrapped.state).toBe(State.READY);
       await expect(wrapped).resolves.toBe('early');
     });
   });

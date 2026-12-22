@@ -1,76 +1,53 @@
-# Semaphore
+# @tulip/semaphore
 
-A Semaphore is like a Promise, with a jet-pack. Use it as a signal and to block asynchronous
-operations.
+A `Semaphore` is like a Promise, with a jet-pack: a one-shot signal you can resolve or reject from
+outside, `await` anywhere, and check from synchronous code.
 
-Semaphores are great when you need to know the state of a promise from synchronous code.
+```ts
+import Semaphore, { State } from '@tulip/semaphore';
+
+const ready = new Semaphore<string>();
+
+ready.state; // State.PENDING
+ready.isReady(); // false
+
+setTimeout(() => ready.resolve('connected'), 100);
+
+await ready; // 'connected'
+ready.state; // State.READY
+```
 
 ## API
 
-- `Semaphore.wrap(p: Promise<T>): Semaphore<T>` - wraps a promise as a Semaphore.
-- `.isReady(): boolean` - True if the semaphore was resolved.
-- `.state: State` - One of 'PENDING' | 'READY' | 'FAILED'
-- ... all the Promise methods `.then(...)`, `.catch(...)`, `.finally(...)`
+- `Semaphore.wrap(promise)` returns a semaphore that settles when `promise` does. It accepts any
+  `PromiseLike<T>`, including another semaphore.
+- `resolve(value)` and `reject(reason?)` only take effect while the semaphore is `PENDING`; later
+  calls are ignored, so the first one wins.
+- `isReady()` is `true` once the semaphore has resolved. It stays `false` if it was rejected.
+- `state` is one of `State.PENDING`, `State.READY` or `State.FAILED`.
+- `then`, `catch` and `finally` delegate to the underlying promise, so a `Semaphore<T>` is
+  `PromiseLike<T>` and works with `await` and `Promise.all`.
+- `resolve`, `reject` and `isReady` are bound to their semaphore, so they can be passed as callbacks:
+  `fetchData().then(ready.resolve, ready.reject)`.
 
-## Example 1
+## Example: asynchronous setup
 
-```typescript
-import Semaphore, { State } from '@tulip/semaphore';
+A constructor can't `await`, but it can wrap the setup promise. Methods then wait for it, or check
+it synchronously.
 
-const data = new Semaphore<Data>();
-fetchData().then(data.resolve, data.reject);
-
-function renderData() {
-  switch (data.state) {
-    case State.PENDING:
-      return "Loading...";
-    case State.FAILED:
-      return "Failed to fetch data";
-    case State.READY:
-      return `Data: ${JSON.stringify(data)}`;
-  }
-}
-setInterval(renderData, 1000);
-```
-
-## Example 2
-
-Say you have a class that needs to do some initialization with an asynchronous function.
-
-```typescript
-async doSomeAsyncSetup() { 
-  // ....
-}
-
+```ts
 class Foo {
-
-  private ready: Semaphore<void>;
-
-  constructor() {
-    this.ready = Semaphore.wrap(doSomeAsyncSetup());
-  }
+  private ready = Semaphore.wrap(doSomeAsyncSetup());
 
   canFrobitz() {
-    return ready.isReady();
+    return this.ready.isReady();
   }
 
   async someMethod() {
     await this.ready;
-
     // Ready to go...
   }
 }
-
-
-// ... elsewhere ...
-
-const foo = new Foo();
-
-setTimeout(() => { 
-  if (!foo.canFrobitz()) {
-    console.error("Canna do it!");
-  }
-}, timeoutTime);
 ```
 
 ## Development

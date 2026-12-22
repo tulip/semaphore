@@ -28,6 +28,13 @@ export default tseslint.config(
     },
   },
   {
+    // The tests detach methods on purpose, to check that the constructor binds them.
+    files: ['**/*.jest.ts'],
+    rules: {
+      '@typescript-eslint/unbound-method': 'off',
+    },
+  },
+  {
     // Plain CommonJS Node scripts that must run on old Node versions.
     files: ['scripts/**/*.js'],
     languageOptions: {
@@ -37,5 +44,5 @@ export default tseslint.config(
       '@typescript-eslint/no-require-imports': 'off',
       'no-console': 'off',
     },
-  }
+  },
 );

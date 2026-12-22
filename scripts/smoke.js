@@ -32,7 +32,7 @@ function main() {
       },
       function (e) {
         assert.strictEqual(e.message, 'boom');
-      }
+      },
     )
     .then(function () {
       const r = new Semaphore();
@@ -64,5 +64,5 @@ main().then(
   function (e) {
     console.error(e);
     process.exit(1);
-  }
+  },
 );
