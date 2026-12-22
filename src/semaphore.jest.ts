@@ -1,3 +1,4 @@
+import PublishedSemaphore, { State as PublishedState } from '@tulip/semaphore';
 import Semaphore, { State } from './semaphore';
 
 describe('Semaphore', () => {
@@ -225,14 +226,13 @@ describe('Semaphore', () => {
   });
 });
 
-describe('index', () => {
-  it('Default-exports the Semaphore class', async () => {
-    const { default: IndexSemaphore } = await import('./index');
-    expect(IndexSemaphore).toBe(Semaphore);
-  });
-
-  it('Exports the State enum', async () => {
-    const { State: IndexState } = await import('./index');
-    expect(IndexState).toBe(State);
+// Imports the package by its own name, so this runs the built output through package.json "exports".
+describe('Package entry point', () => {
+  it('Exposes a working Semaphore and State', async () => {
+    const sem = new PublishedSemaphore<string>();
+    expect(sem.state).toBe(PublishedState.PENDING);
+    sem.resolve('published');
+    expect(sem.state).toBe(PublishedState.READY);
+    await expect(sem).resolves.toBe('published');
   });
 });

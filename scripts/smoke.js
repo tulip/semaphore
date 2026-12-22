@@ -2,12 +2,15 @@
 // Keep this file to syntax and APIs supported by the oldest Node in package.json "engines".
 'use strict';
 const assert = require('assert');
-const pkg = require('../package.json');
-const mod = require('../' + pkg.main);
+// Self-reference: resolves through package.json "exports", as it does for a consumer.
+const mod = require('@tulip/semaphore');
 const Semaphore = mod.default;
 const State = mod.State;
 
 function main() {
+  // Deep path that 1.0.x consumers needed to reach State; kept working alongside "exports".
+  assert.strictEqual(require('@tulip/semaphore/dist/semaphore').State, State);
+
   assert.strictEqual(typeof Semaphore, 'function');
   assert.strictEqual(typeof Semaphore.wrap, 'function');
   assert.strictEqual(State.READY, 'READY');

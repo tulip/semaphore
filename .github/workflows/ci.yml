@@ -26,7 +26,7 @@ jobs:
       - run: npx prettier --check "src/**/*.ts"
       - run: npm run lint
       - run: npx tsc --noEmit -p .
-      - run: npx jest --coverage
+      - run: npm test -- --coverage
       - run: npm run build
       - run: npm audit
       - run: node scripts/smoke.js
