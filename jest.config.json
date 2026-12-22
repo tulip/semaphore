@@ -1,7 +1,8 @@
 {
   "transform": {
-    "^.+\\.(t|j)sx?$": "ts-jest"
+    "^.+\\.tsx?$": ["ts-jest", { "diagnostics": { "ignoreCodes": [6059, 18002, 18003, 151002] } }]
   },
+  "coveragePathIgnorePatterns": ["/node_modules/", "/dist/"],
   "testRegex": "\\.jest\\.tsx?$",
   "moduleFileExtensions": ["ts", "tsx", "js", "jsx", "json", "node"]
 }

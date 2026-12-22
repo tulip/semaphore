@@ -5,71 +5,71 @@ export enum State {
 }
 
 /**
- * A Semaphore is like a Promise, with a jet-pack. Use it to as a signal and to block asynchronous
+ * A Semaphore is like a Promise, with a jet-pack. Use it as a signal and to block asynchronous
  * operations.
  */
 class Semaphore<T> implements PromiseLike<T> {
   private _promise: Promise<T>;
-  private _resolver: (value: T) => void;
-  private _rejecter: (reason?: unknown) => void;
+  // The Promise executor in the constructor assigns these synchronously.
+  private _resolver!: (value: T) => void;
+  private _rejecter!: (reason?: unknown) => void;
   private _state: State = State.PENDING;
 
   /**
-   * Wraps a promise as a semaphore. When the given promise resolves, so does the
-   * returned semaphore.
+   * Wraps a promise, or anything else with a `then` method, as a semaphore that settles when it does.
    */
-  static wrap<T>(promise: Promise<T>) {
+  static wrap<T>(promise: PromiseLike<T>): Semaphore<T> {
     const wrapper = new Semaphore<T>();
-    promise.then((result: T) => wrapper.resolve(result)).catch((reason?: unknown) => wrapper.reject(reason));
+    promise.then(
+      (value) => wrapper.resolve(value),
+      (reason: unknown) => wrapper.reject(reason),
+    );
     return wrapper;
   }
 
   constructor() {
-    // eslint-disable-next-line @typescript-eslint/no-empty-function
-    this._resolver = () => {};
-    // eslint-disable-next-line @typescript-eslint/no-empty-function
-    this._rejecter = () => {};
     this._promise = new Promise<T>((resolve, reject) => {
       this._resolver = resolve;
       this._rejecter = reject;
     });
 
-    this.resolve.bind(this);
-    this.reject.bind(this);
-    this.isReady.bind(this);
+    // Bind so the methods can be passed as callbacks, e.g. promise.then(sem.resolve, sem.reject).
+    this.resolve = this.resolve.bind(this);
+    this.reject = this.reject.bind(this);
+    this.isReady = this.isReady.bind(this);
   }
 
-  resolve(value: T) {
+  resolve(value: T): void {
     if (this._state === State.PENDING) {
       this._state = State.READY;
       this._resolver(value);
     }
   }
 
-  reject(reason?: unknown) {
+  reject(reason?: unknown): void {
     if (this._state === State.PENDING) {
       this._state = State.FAILED;
       this._rejecter(reason);
     }
   }
 
-  isReady() {
+  isReady(): boolean {
     return this.state === State.READY;
   }
 
-  get then() {
+  get then(): Promise<T>['then'] {
     return this._promise.then.bind(this._promise);
   }
 
-  get catch() {
+  get catch(): Promise<T>['catch'] {
     return this._promise.catch.bind(this._promise);
   }
 
-  get finally() {
+  get finally(): Promise<T>['finally'] {
     return this._promise.finally.bind(this._promise);
   }
 
-  get state() {
+  get state(): State {
     return this._state;
   }
 }
